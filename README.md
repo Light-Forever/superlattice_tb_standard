@@ -1,296 +1,140 @@
-# Superlattice TB Standard / 二维超晶格紧束缚参数标准计算包
+# 二维超晶格紧束缚参数计算
 
-This folder is the standard workflow for extracting tight-binding (TB)
-parameters of a two-dimensional checkerboard superlattice with two
-inequivalent sublattices.  The implementation is intentionally focused: it
-keeps only the current recommended method, a strict full-`U(2)`
-Marzari-Vanderbilt maximally localized Wannier function (MV-MLWF) workflow.
+本代码库用于从二维连续空间超晶格势能出发，计算最低两个能带对应的两子格紧束缚模型参数。标准方法是严格的全 \(U(2)\) Marzari-Vanderbilt 最大局域 Wannier 函数方法。
 
-本文件夹是当前用于计算二维 checkerboard 超晶格紧束缚参数的标准代码包。代码只保留当前推荐的计算路线：严格的全 `U(2)` Marzari-Vanderbilt 最大局域 Wannier 函数方法（MV-MLWF）。旧的多方法对照代码仍保存在 `../superlattice_tb_projection`，本文件夹只用于正式参数计算。
+## 中文版
 
-## 1. Physics Goal / 物理目标
+### 1. 计算目标
 
-### Continuous Model / 连续空间模型
+连续模型为
 
-The code starts from the single-particle continuous Hamiltonian
+$$
+H=\frac{\mathbf p^2}{2m}+V(x,y),
+$$
 
-```text
-H = p^2/(2m) + V(x,y)
-```
+$$
+V(x,y)=-
+\left[
+V_x\cos^2(kx)
++V_y\cos^2(ky)
++V_{\mathrm{int}}\cos(kx)\cos(ky)
+\right].
+$$
 
-with the optical superlattice potential
+程序内部使用
 
-```text
-V(x,y) = -(Vx cos^2(kx) + Vy cos^2(ky) + Vint cos(kx) cos(ky)).
-```
+$$
+k=1,\qquad
+E_r=\frac{\hbar^2k^2}{2m}=1,\qquad
+a=\frac{\pi}{k}=\pi.
+$$
 
-The MATLAB implementation uses dimensionless units
+当 \(V_{\mathrm{int}}\neq 0\) 时，晶格包含两个不等价子格 \(A/B\)。代码将最低两个连续能带映射为两子格紧束缚哈密顿量
 
-```text
-k = 1,
-Er = hbar^2 k^2/(2m) = 1,
-a = pi/k = pi.
-```
+$$
+H_{\mathrm{TB}}(\mathbf q)=
+\begin{pmatrix}
+\xi_A(\mathbf q) & \gamma(\mathbf q)\\
+\gamma^*(\mathbf q) & \xi_B(\mathbf q)
+\end{pmatrix},
+$$
 
-因此代码中的 `Vx`, `Vy`, `Vint` 都以 recoil energy `Er` 为单位输入。`Vint` 项使原本等价的方格点分裂成两个不等价的子格点：
+其中 \(\mathbf q=(q_1,q_2)\)，对应超晶胞基矢
 
-```text
-A: m+n even
-B: m+n odd
-```
+$$
+\mathbf a_1=\pi(\hat x+\hat y),\qquad
+\mathbf a_2=\pi(\hat x-\hat y).
+$$
 
-势阱中心可以取为
+本代码输出的 TB 模型为
 
-```text
-rA = (0, 0)
-rB = (pi, 0)
-```
+$$
+\begin{aligned}
+\xi_A(\mathbf q)
+&=\epsilon_A
+-2t_{Ad}\left[\cos(2\pi q_1)+\cos(2\pi q_2)\right]\\
+&\quad
+-2t_{A2x}\cos\!\left[2\pi(q_1+q_2)\right]
+-2t_{A2y}\cos\!\left[2\pi(q_1-q_2)\right],
+\end{aligned}
+$$
 
-### Tight-Binding Model / 紧束缚模型
+$$
+\begin{aligned}
+\xi_B(\mathbf q)
+&=\epsilon_B
+-2t_{Bd}\left[\cos(2\pi q_1)+\cos(2\pi q_2)\right]\\
+&\quad
+-2t_{B2x}\cos\!\left[2\pi(q_1+q_2)\right]
+-2t_{B2y}\cos\!\left[2\pi(q_1-q_2)\right],
+\end{aligned}
+$$
 
-The goal is to obtain a two-sublattice TB Hamiltonian for the lowest two
-bands.  In the basis
+$$
+\gamma(\mathbf q)=
+-t_x\left[1+e^{-i2\pi(q_1+q_2)}\right]
+-t_y\left[e^{-i2\pi q_1}+e^{-i2\pi q_2}\right].
+$$
 
-```text
-Psi(q) = [a_q, b_q]^T
-```
-
-the named TB model used by this code is
-
-```text
-H_TB(q) = [ xiA(q), gamma(q);
-            gamma*(q), xiB(q) ].
-```
-
-The diagonal terms are
-
-```text
-xiA(q) = epsilonA
-       - 2 tAd  [cos(2 pi q1) + cos(2 pi q2)]
-       - 2 tA2x cos(2 pi (q1+q2))
-       - 2 tA2y cos(2 pi (q1-q2)),
-
-xiB(q) = epsilonB
-       - 2 tBd  [cos(2 pi q1) + cos(2 pi q2)]
-       - 2 tB2x cos(2 pi (q1+q2))
-       - 2 tB2y cos(2 pi (q1-q2)).
-```
-
-The off-diagonal nearest-neighbor coupling is
-
-```text
-gamma(q) = -tx [1 + exp(-i 2 pi (q1+q2))]
-         -ty [exp(-i 2 pi q1) + exp(-i 2 pi q2)].
-```
-
-Here `q1,q2` are reciprocal coordinates associated with the supercell
-primitive vectors
-
-```text
-a1 = pi (xhat + yhat)
-a2 = pi (xhat - yhat).
-```
-
-The named output parameters have the following meaning:
-
-| Parameter | Meaning |
+| 参数 | 物理含义 |
 |---|---|
-| `epsilonA` | onsite energy on A sublattice |
-| `epsilonB` | onsite energy on B sublattice |
-| `Delta` | sublattice detuning, `epsilonB - epsilonA` |
-| `tx` | nearest-neighbor A-B hopping along physical x direction |
-| `ty` | nearest-neighbor A-B hopping along physical y direction |
-| `tAd` | diagonal A-A hopping along supercell directions `a1/a2` |
-| `tBd` | diagonal B-B hopping along supercell directions `a1/a2` |
-| `tA2x` | same-sublattice A-A hopping over distance `2a` along x |
-| `tA2y` | same-sublattice A-A hopping over distance `2a` along y |
-| `tB2x` | same-sublattice B-B hopping over distance `2a` along x |
-| `tB2y` | same-sublattice B-B hopping over distance `2a` along y |
+| `epsilonA`, `epsilonB` | \(A/B\) 子格 onsite energy |
+| `Delta` | 子格能量差，\(\Delta=\epsilon_B-\epsilon_A\) |
+| `tx`, `ty` | 沿物理 \(x/y\) 方向的最近邻 \(A-B\) hopping |
+| `tAd`, `tBd` | 沿超晶胞对角方向的 \(A-A\)、\(B-B\) hopping |
+| `tA2x`, `tA2y` | \(A-A\) 沿 \(2a\hat x\)、\(2a\hat y\) 的次近邻 hopping |
+| `tB2x`, `tB2y` | \(B-B\) 沿 \(2a\hat x\)、\(2a\hat y\) 的次近邻 hopping |
 
-这些 hopping 的符号约定与代码中的 TB 哈密顿量一致：实空间矩阵元 `t_{alpha beta}(R)` 通过 Fourier 变换得到，命名参数采用常见的 `H = -t c_i^\dagger c_j + h.c.` 记号读出。
+### 2. 方法概述
 
-## 2. Numerical Method / 数值方法
+标准计算入口为
 
-### Overview / 总流程
-
-The standard calculation is implemented in
-
-```text
-calculate_superlattice_tb_parameters.m
+```matlab
+result = calculate_superlattice_tb_parameters(cfg);
 ```
 
-The algorithm is:
+算法步骤：
 
-1. Solve the continuous Hamiltonian by a plane-wave expansion (PWE).
-2. Keep the lowest isolated two-band subspace.
-3. Build nearest-neighbor overlap matrices between the two-band frames on a periodic `nk x nk` k-grid.
-4. Initialize a physically labeled A/B gauge.
-5. Minimize a discrete Marzari-Vanderbilt spread functional over full `U(2)` rotations at every k point.
-6. Construct the gauge-fixed two-band Bloch Hamiltonian.
-7. Fourier transform it to real-space Wannier matrix elements.
-8. Read out the named TB parameters listed above.
+1. 使用平面波展开求解连续哈密顿量。
+2. 取最低两个能带构成孤立两带子空间。
+3. 在每个 \(\mathbf q\) 点对两带子空间做完整 \(U(2)\) gauge 优化。
+4. 最小化离散 Marzari-Vanderbilt spread functional，得到最大局域 Wannier gauge。
+5. 在该 gauge 下构造两带 Bloch 哈密顿量。
+6. Fourier 变换到实空间 Wannier 矩阵元，并读出命名 TB 参数。
 
-### Plane-Wave Expansion / 平面波展开
+关键文件：
 
-The continuous Hamiltonian is solved in the plane-wave basis
-
-```text
-exp(i (k + G) dot r)
-```
-
-with reciprocal vectors generated by
-
-```text
-Gx = m+n
-Gy = m-n
-m,n = -npw,...,+npw.
-```
-
-The Hamiltonian matrix contains:
-
-```text
-kinetic energy: (kx+Gx)^2 + (ky+Gy)^2
-onsite Fourier shift: -0.5 (Vx + Vy)
-Vx couplings:   -Vx/4
-Vy couplings:   -Vy/4
-Vint couplings: -Vint/4
-```
-
-Code files:
-
-```text
-private/solve_superlattice_pwe_2d.m
-private/build_superlattice_pwe_hamiltonian.m
-```
-
-### Strict Full-U(2) MV-MLWF Gauge / 严格全 U(2) MV-MLWF 规范
-
-For each k point, the PWE solver gives two eigenvectors spanning the lowest
-two-band subspace.  The MLWF calculation rotates this two-dimensional frame by
-a full `U(2)` matrix
-
-```text
-|u_alpha(k)> = sum_n |psi_n(k)> U_{n alpha}(k).
-```
-
-The code minimizes a discrete MV spread proxy built from nearest-neighbor
-overlap matrices
-
-```text
-M^{(b)}_{mn}(k) = <u_m(k) | u_n(k+b)>.
-```
-
-The minimized terms penalize:
-
-```text
-1. off-diagonal mixing in neighbor overlaps,
-2. phase fluctuations of diagonal overlaps relative to the orbital centers.
-```
-
-The optimization is done by local block-coordinate updates over the full
-`U(2)` at each k point.  The `U(2)` update is parameterized by an anti-Hermitian
-generator and evaluated using `expm`.
-
-Important numerical controls:
-
-| Field | Meaning |
+| 文件 | 作用 |
 |---|---|
-| `maxIter` | number of global MV sweep iterations |
-| `siteMaxIter` | local `fminsearch` iterations per k point |
-| `stepScale` | damping factor applied to each local `U(2)` update |
-| `spreadTol` | convergence tolerance for spread changes |
+| `main_calculate_superlattice_tb.m` | 主脚本，直接修改参数并运行 |
+| `calculate_superlattice_tb_parameters.m` | 标准计算函数 |
+| `run_superlattice_tb_standard_benchmarks.m` | benchmark 与数值验证 |
+| `private/*.m` | PWE、MLWF、Fourier 提参和绘图重构等内部函数 |
 
-The defaults are deliberately conservative.  Stronger spread minimization may
-make Wannier functions more localized but can worsen the short-range named-TB
-truncation error, so the benchmark should be checked after changing these
-parameters.
-
-### Fourier Extraction / Fourier 提参
-
-After gauge fixing, the code forms
-
-```text
-h_alpha_beta(q) = U(q)^dagger diag(E1(q), E2(q)) U(q).
-```
-
-The real-space Wannier matrix elements are
-
-```text
-t_alpha_beta(R) = (1/Nq) sum_q exp(-i q dot R) h_alpha_beta(q).
-```
-
-The named TB parameters are then read from selected short-range matrix
-elements.  This part is implemented in:
-
-```text
-private/extract_named_tb_from_hk.m
-private/evaluate_named_tb_bands.m
-private/evaluate_named_tb_hamiltonian.m
-```
-
-### Wannier Reconstruction / Wannier 函数重构
-
-The real-space Wannier-like wavefunctions are reconstructed for diagnostics
-and plotting from the gauge-fixed Bloch coefficients:
-
-```text
-private/reconstruct_wannier_from_bloch.m
-```
-
-The returned `result.wannier` contains the spatial grid and the A/B wavefunction
-amplitudes.
-
-## 3. Code Structure / 代码结构
+### 3. 代码结构
 
 ```text
 superlattice_tb_standard/
   README.md
-  calculate_superlattice_tb_parameters.m
   main_calculate_superlattice_tb.m
+  calculate_superlattice_tb_parameters.m
   run_superlattice_tb_standard_benchmarks.m
   private/
-    build_superlattice_pwe_hamiltonian.m
-    compute_exact_1d_tb_coeffs.m
-    compute_mathieu_1d_reference.m
-    evaluate_named_tb_bands.m
-    evaluate_named_tb_hamiltonian.m
-    extract_named_tb_from_hk.m
-    reconstruct_wannier_from_bloch.m
-    solve_superlattice_pwe_2d.m
+    *.m
 ```
 
-### Main Files / 主要文件
+主程序是 `main_calculate_superlattice_tb.m`。如果需要在其他脚本中调用，则使用 `calculate_superlattice_tb_parameters(cfg)`。
 
-| File | Role |
-|---|---|
-| `main_calculate_superlattice_tb.m` | Script entry. Edit parameters here and run directly. |
-| `calculate_superlattice_tb_parameters.m` | Main function. Use this from other MATLAB scripts. |
-| `run_superlattice_tb_standard_benchmarks.m` | Benchmark suite for validation. |
-| `private/*.m` | Internal helpers. These are not meant to be called directly. |
+### 4. 运行方式
 
-主程序是：
-
-```text
-main_calculate_superlattice_tb.m
-```
-
-标准函数接口是：
-
-```text
-result = calculate_superlattice_tb_parameters(cfg);
-```
-
-## 4. How to Run / 如何运行
-
-### Run the Script / 直接运行主脚本
+直接运行：
 
 ```matlab
 cd('D:/huzhongshu/code/AICoding/BasicParameters/superlattice_tb_standard');
 run('main_calculate_superlattice_tb.m');
 ```
 
-Edit the physical and numerical parameters at the top of
-`main_calculate_superlattice_tb.m`:
+主程序开头显式给出参数，例如
 
 ```matlab
 Vx = 6.0;
@@ -304,84 +148,34 @@ siteMaxIter = 12;
 stepScale = 0.20;
 ```
 
-The script prints the TB parameters both in `Er` and in Hz for Rb87 at
-`lambda = 1064 nm`.
-
-### Call the Function / 函数式调用
+函数式调用：
 
 ```matlab
-cd('D:/huzhongshu/code/AICoding/BasicParameters/superlattice_tb_standard');
-
 cfg = struct();
 cfg.Vx = 6.0;
 cfg.Vy = 6.0;
 cfg.Vint = 2.0;
 cfg.npw = 4;
 cfg.nk = 15;
-cfg.maxIter = 2;
-cfg.siteMaxIter = 12;
-cfg.stepScale = 0.20;
 
 result = calculate_superlattice_tb_parameters(cfg);
 disp(result.tb);
 ```
 
-### Input Fields / 输入参数
+最重要输入：
 
-All fields are optional.  Missing fields are filled by defaults.
-
-| `cfg` field | Default | Meaning |
-|---|---:|---|
-| `Vx` | `4.0` | lattice depth along x, in `Er` |
-| `Vy` | `4.0` | lattice depth along y, in `Er` |
-| `Vint` | `1.5` | checkerboard/superlattice coupling, in `Er` |
-| `npw` | `4` | plane-wave cutoff; basis size is `(2*npw+1)^2` |
-| `nk` | `15` | k-grid size in each reciprocal direction |
-| `maxIter` | `2` | global full-`U(2)` MV sweeps |
-| `siteMaxIter` | `12` | local optimizer iterations per k point |
-| `siteTolX` | `1e-5` | local optimizer step tolerance |
-| `siteTolFun` | `1e-7` | local optimizer function tolerance |
-| `stepScale` | `0.20` | damping factor for local `U(2)` updates |
-| `spreadTol` | `1e-8` | global spread convergence threshold |
-| `wannierGridPoints` | `111` | real-space grid size for Wannier reconstruction |
-| `tailRange` | `2` | Fourier window range for long-range hopping diagnostics |
-
-### Output Structure / 输出结构
-
-The function returns a MATLAB struct `result`.
-
-```text
-result.cfg
-result.q1, result.q2
-result.kx, result.ky
-result.bandsPwe
-result.tb
-result.tbBands
-result.bandError
-result.diagnostics
-result.strictMlwf
-result.wannier
-```
-
-Important fields:
-
-| Field | Meaning |
+| 字段 | 含义 |
 |---|---|
-| `result.tb` | named TB parameters |
-| `result.bandsPwe` | lowest two continuous-model PWE bands |
-| `result.tbBands` | two bands reconstructed from the named TB model |
-| `result.bandError` | `abs(result.tbBands - result.bandsPwe)` |
-| `result.diagnostics.maxBandError` | maximum TB/PWE band error on the k grid |
-| `result.diagnostics.initialSpread` | MV spread before optimization |
-| `result.diagnostics.finalSpread` | MV spread after optimization |
-| `result.strictMlwf.unitaries` | final `U(2)` gauge matrices |
-| `result.strictMlwf.hk` | gauge-fixed two-band Bloch Hamiltonian |
-| `result.strictMlwf.realSpace` | short-range Fourier matrix elements |
-| `result.strictMlwf.tailRealSpace` | larger Fourier window for tail diagnostics |
-| `result.strictMlwf.finalCenters` | estimated A/B Wannier centers |
-| `result.wannier` | reconstructed real-space Wannier wavefunctions |
+| `Vx`, `Vy`, `Vint` | 势能深度，单位为 \(E_r\) |
+| `npw` | 平面波截断 |
+| `nk` | 每个倒空间方向的准动量网格数 |
+| `maxIter`, `siteMaxIter` | MV-MLWF 全局和局域优化步数 |
+| `stepScale` | 局域 \(U(2)\) 更新阻尼 |
+| `wannierGridPoints` | Wannier 函数实空间网格数 |
 
-`result.tb` contains:
+### 5. 输出接口
+
+`result.tb` 是最终 TB 参数，包含
 
 ```text
 epsilonA, epsilonB, Delta,
@@ -391,79 +185,259 @@ tA2x, tA2y,
 tB2x, tB2y
 ```
 
-### Example Output / 输出示例
+主要诊断量：
 
-For the default script settings
+| 字段 | 含义 |
+|---|---|
+| `result.bandsPwe` | 连续模型最低两条 PWE 能带 |
+| `result.tbBands` | 用 TB 参数重构的两条能带 |
+| `result.bandError` | TB 与 PWE 能带差 |
+| `result.diagnostics.maxBandError` | 最大能带重构误差 |
+| `result.diagnostics.initialSpread` | MLWF 优化前 spread |
+| `result.diagnostics.finalSpread` | MLWF 优化后 spread |
+| `result.strictMlwf.finalCenters` | Wannier 中心 |
+| `result.wannier` | 实空间 Wannier 函数 |
 
-```text
-Vx = Vy = 6 Er, Vint = 2 Er, npw = 4, nk = 15
-```
+主脚本会同时以 \(E_r\) 和 Hz 打印参数。Hz 换算默认使用 \(^{87}\mathrm{Rb}\) 原子和 1064 nm 激光。
 
-the current calculation gives approximately
+### 6. 验证方法
 
-```text
-Delta = 2.96581695 Er
-tx    = 0.07849665 Er
-ty    = 0.07818701 Er
-```
-
-and
-
-```text
-max band error = 3.890507e-03 Er
-MV spread      = 0.660719 -> 0.658486
-```
-
-Small numerical differences are expected if `npw`, `nk`, or MLWF optimization
-parameters are changed.
-
-## 5. Benchmarks / 验证方法
-
-Run:
+运行
 
 ```matlab
-cd('D:/huzhongshu/code/AICoding/BasicParameters/superlattice_tb_standard');
 report = run_superlattice_tb_standard_benchmarks();
 ```
 
-The benchmark suite checks:
+benchmark 会检查：
 
-| Benchmark | Purpose |
+- 一维 PWE 与独立 Floquet/Mathieu 参考解的一致性。
+- \(V_{\mathrm{int}}=0\) 时 \(\epsilon_A=\epsilon_B\)，且 \(t_x,t_y\) 回到一维结果。
+- \(V_x=V_y\) 时 \(x/y\) hopping 的对称性。
+- TB 能带对 PWE 最低两带的重构误差。
+- 命名 TB 参数与 Fourier/Wannier 矩阵元的一致性。
+- `npw`、`nk` 收敛性和长程 hopping 尾项。
+
+用于正式结果时，建议扫描 `npw` 和 `nk`，并将残余变化作为数值误差估计。
+
+---
+
+# Tight-Binding Parameter Extraction for a 2D Superlattice
+
+This repository extracts two-sublattice tight-binding parameters for the lowest two bands of a continuous 2D optical superlattice. The standard method is a strict full-\(U(2)\) Marzari-Vanderbilt maximally localized Wannier function calculation.
+
+## English Version
+
+### 1. Goal
+
+The continuous model is
+
+$$
+H=\frac{\mathbf p^2}{2m}+V(x,y),
+$$
+
+$$
+V(x,y)=-
+\left[
+V_x\cos^2(kx)
++V_y\cos^2(ky)
++V_{\mathrm{int}}\cos(kx)\cos(ky)
+\right].
+$$
+
+The internal units are
+
+$$
+k=1,\qquad
+E_r=\frac{\hbar^2k^2}{2m}=1,\qquad
+a=\frac{\pi}{k}=\pi.
+$$
+
+For \(V_{\mathrm{int}}\neq 0\), the lattice has two inequivalent sublattices \(A/B\). The code maps the lowest two continuous bands to
+
+$$
+H_{\mathrm{TB}}(\mathbf q)=
+\begin{pmatrix}
+\xi_A(\mathbf q) & \gamma(\mathbf q)\\
+\gamma^*(\mathbf q) & \xi_B(\mathbf q)
+\end{pmatrix},
+$$
+
+where \(\mathbf q=(q_1,q_2)\) is expressed in the reciprocal coordinates of
+
+$$
+\mathbf a_1=\pi(\hat x+\hat y),\qquad
+\mathbf a_2=\pi(\hat x-\hat y).
+$$
+
+The named TB model is
+
+$$
+\begin{aligned}
+\xi_A(\mathbf q)
+&=\epsilon_A
+-2t_{Ad}\left[\cos(2\pi q_1)+\cos(2\pi q_2)\right]\\
+&\quad
+-2t_{A2x}\cos\!\left[2\pi(q_1+q_2)\right]
+-2t_{A2y}\cos\!\left[2\pi(q_1-q_2)\right],
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+\xi_B(\mathbf q)
+&=\epsilon_B
+-2t_{Bd}\left[\cos(2\pi q_1)+\cos(2\pi q_2)\right]\\
+&\quad
+-2t_{B2x}\cos\!\left[2\pi(q_1+q_2)\right]
+-2t_{B2y}\cos\!\left[2\pi(q_1-q_2)\right],
+\end{aligned}
+$$
+
+$$
+\gamma(\mathbf q)=
+-t_x\left[1+e^{-i2\pi(q_1+q_2)}\right]
+-t_y\left[e^{-i2\pi q_1}+e^{-i2\pi q_2}\right].
+$$
+
+| Parameter | Meaning |
 |---|---|
-| `oneDimensional` | 1D PWE lowest band vs independent Floquet/Mathieu reference |
-| `separable` | `Vint = 0` limit: `Delta = 0`, `tx/ty` agree with 1D models |
-| `deepLattice` | compare deep-lattice hopping with asymptotic formula |
-| `symmetry` | for `Vx = Vy`, verify x/y symmetry of hopping parameters |
-| `bandReconstruction` | compare named-TB bands with PWE bands |
-| `matrixElement` | verify named parameters match Fourier/Wannier matrix elements |
-| `convergence` | compare coarse and fine numerical settings |
-| `longRangeTail` | check long-range Fourier tail outside the named TB window |
+| `epsilonA`, `epsilonB` | onsite energies of the \(A/B\) sublattices |
+| `Delta` | detuning, \(\Delta=\epsilon_B-\epsilon_A\) |
+| `tx`, `ty` | nearest-neighbor \(A-B\) hopping along physical \(x/y\) |
+| `tAd`, `tBd` | same-sublattice hopping along diagonal supercell directions |
+| `tA2x`, `tA2y` | \(A-A\) next-nearest hopping over \(2a\hat x\), \(2a\hat y\) |
+| `tB2x`, `tB2y` | \(B-B\) next-nearest hopping over \(2a\hat x\), \(2a\hat y\) |
 
-The returned `report.summary.allPassed` is `true` only if all benchmark items
-pass.
+### 2. Method
 
-## 6. Notes for Other Agents / 给其他 AI Agent 的复现说明
+Standard entry point:
 
-To reproduce the calculation from scratch:
+```matlab
+result = calculate_superlattice_tb_parameters(cfg);
+```
 
-1. Work only inside `BasicParameters/superlattice_tb_standard`.
-2. Run `main_calculate_superlattice_tb.m` for the default example.
-3. For programmatic use, call `calculate_superlattice_tb_parameters(cfg)`.
-4. Do not call files in `private/` directly unless debugging internals.
-5. Use `run_superlattice_tb_standard_benchmarks()` after any code change.
-6. Treat `result.tb` as the final reported TB parameter set.
-7. Treat `result.diagnostics.maxBandError`, `result.strictMlwf.finalCenters`,
-   and the benchmark report as quality checks for the result.
+Algorithm:
 
-The older folder `../superlattice_tb_projection` contains historical comparison
-methods and is not required for the standard workflow.
+1. Solve the continuous Hamiltonian with a plane-wave expansion.
+2. Keep the isolated lowest two-band subspace.
+3. Optimize a full \(U(2)\) gauge at each \(\mathbf q\) point.
+4. Minimize the discrete Marzari-Vanderbilt spread functional.
+5. Build the two-band Bloch Hamiltonian in the MLWF gauge.
+6. Fourier transform it to real-space Wannier matrix elements and read out the named TB parameters.
 
-## 7. Practical Guidance / 实用建议
+Key files:
 
-- Increase `npw` to improve the plane-wave solution.
-- Increase `nk` to improve Fourier resolution of hopping parameters.
-- Increase `maxIter` or `siteMaxIter` only together with benchmark checks.
-- If `maxBandError` grows while MV spread decreases, the named short-range TB
-  truncation may be too short for that gauge; inspect `tailRealSpace`.
-- For publication-quality parameters, scan `npw` and `nk` and quote the
-  remaining variation as a numerical convergence estimate.
+| File | Role |
+|---|---|
+| `main_calculate_superlattice_tb.m` | main script |
+| `calculate_superlattice_tb_parameters.m` | standard calculation function |
+| `run_superlattice_tb_standard_benchmarks.m` | benchmark suite |
+| `private/*.m` | internal PWE, MLWF, Fourier extraction, and reconstruction helpers |
+
+### 3. Structure
+
+```text
+superlattice_tb_standard/
+  README.md
+  main_calculate_superlattice_tb.m
+  calculate_superlattice_tb_parameters.m
+  run_superlattice_tb_standard_benchmarks.m
+  private/
+    *.m
+```
+
+Use `main_calculate_superlattice_tb.m` for direct runs, or call `calculate_superlattice_tb_parameters(cfg)` from another MATLAB script.
+
+### 4. Running
+
+Direct run:
+
+```matlab
+cd('D:/huzhongshu/code/AICoding/BasicParameters/superlattice_tb_standard');
+run('main_calculate_superlattice_tb.m');
+```
+
+The main script exposes parameters at the top:
+
+```matlab
+Vx = 6.0;
+Vy = 6.0;
+Vint = 2.0;
+
+npw = 4;
+nk = 15;
+maxIter = 2;
+siteMaxIter = 12;
+stepScale = 0.20;
+```
+
+Function call:
+
+```matlab
+cfg = struct();
+cfg.Vx = 6.0;
+cfg.Vy = 6.0;
+cfg.Vint = 2.0;
+cfg.npw = 4;
+cfg.nk = 15;
+
+result = calculate_superlattice_tb_parameters(cfg);
+disp(result.tb);
+```
+
+Main inputs:
+
+| Field | Meaning |
+|---|---|
+| `Vx`, `Vy`, `Vint` | potential depths in \(E_r\) |
+| `npw` | plane-wave cutoff |
+| `nk` | number of momentum grid points per reciprocal direction |
+| `maxIter`, `siteMaxIter` | global and local MV-MLWF optimization steps |
+| `stepScale` | damping factor for local \(U(2)\) updates |
+| `wannierGridPoints` | real-space grid size for Wannier functions |
+
+### 5. Output
+
+`result.tb` is the final TB parameter set:
+
+```text
+epsilonA, epsilonB, Delta,
+tx, ty,
+tAd, tBd,
+tA2x, tA2y,
+tB2x, tB2y
+```
+
+Important diagnostic fields:
+
+| Field | Meaning |
+|---|---|
+| `result.bandsPwe` | lowest two PWE bands |
+| `result.tbBands` | TB bands reconstructed from `result.tb` |
+| `result.bandError` | difference between TB and PWE bands |
+| `result.diagnostics.maxBandError` | maximum band reconstruction error |
+| `result.diagnostics.initialSpread` | spread before MLWF optimization |
+| `result.diagnostics.finalSpread` | spread after MLWF optimization |
+| `result.strictMlwf.finalCenters` | Wannier centers |
+| `result.wannier` | real-space Wannier functions |
+
+The main script prints parameters in both \(E_r\) and Hz. The Hz conversion uses \(^{87}\mathrm{Rb}\) and a 1064 nm laser by default.
+
+### 6. Validation
+
+Run
+
+```matlab
+report = run_superlattice_tb_standard_benchmarks();
+```
+
+The benchmark checks:
+
+- 1D PWE against an independent Floquet/Mathieu reference.
+- \(V_{\mathrm{int}}=0\): \(\epsilon_A=\epsilon_B\), and \(t_x,t_y\) reduce to 1D results.
+- \(V_x=V_y\): symmetry between \(x\) and \(y\) hopping.
+- TB reconstruction error for the two lowest PWE bands.
+- Consistency between named TB parameters and Fourier/Wannier matrix elements.
+- `npw`, `nk` convergence and long-range hopping tails.
+
+For production-quality parameters, scan `npw` and `nk` and use the remaining variation as the numerical uncertainty.
