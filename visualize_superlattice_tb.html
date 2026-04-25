@@ -8,8 +8,8 @@
     :root {
       --ink: #162323;
       --muted: #6d7b76;
-      --paper: #f6f0e5;
-      --panel: rgba(255, 252, 244, 0.84);
+      --paper: #f7f8f4;
+      --panel: rgba(255, 255, 251, 0.92);
       --line: rgba(22, 35, 35, 0.13);
       --blue: #0d5c75;
       --cyan: #42b8b2;
@@ -26,11 +26,11 @@
       margin: 0;
       min-height: 100vh;
       color: var(--ink);
-      font-family: "Aptos Display", "Trebuchet MS", "Gill Sans", sans-serif;
+      font-family: "Aptos", "Segoe UI", "Noto Sans", "Helvetica Neue", sans-serif;
       background:
-        radial-gradient(circle at 8% 8%, rgba(215, 151, 61, 0.26), transparent 28rem),
-        radial-gradient(circle at 90% 10%, rgba(66, 184, 178, 0.24), transparent 26rem),
-        linear-gradient(135deg, #f8f1e4 0%, #e9efe7 44%, #e7ded0 100%);
+        radial-gradient(circle at 16% 4%, rgba(44, 127, 184, 0.10), transparent 30rem),
+        radial-gradient(circle at 86% 12%, rgba(118, 161, 132, 0.12), transparent 28rem),
+        linear-gradient(180deg, #fbfaf5 0%, #eef3ee 100%);
     }
 
     body::before {
@@ -40,8 +40,8 @@
       pointer-events: none;
       opacity: 0.32;
       background-image:
-        linear-gradient(rgba(22, 35, 35, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(22, 35, 35, 0.05) 1px, transparent 1px);
+        linear-gradient(rgba(22, 35, 35, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22, 35, 35, 0.035) 1px, transparent 1px);
       background-size: 36px 36px;
       mask-image: linear-gradient(to bottom, black, transparent 82%);
     }
@@ -71,10 +71,11 @@
     h1 {
       max-width: 920px;
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(38px, 5vw, 74px);
-      line-height: 0.94;
-      letter-spacing: -0.055em;
+      font-family: "Aptos Display", "Segoe UI", "Noto Sans", sans-serif;
+      font-size: clamp(32px, 3.8vw, 54px);
+      font-weight: 760;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
     }
 
     .subhead {
@@ -97,7 +98,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 360px minmax(0, 1fr);
+      grid-template-columns: 340px minmax(0, 1fr);
       gap: 22px;
       align-items: start;
     }
@@ -124,11 +125,11 @@
       place-items: center;
       min-height: 156px;
       padding: 18px;
-      border: 1.5px dashed rgba(13, 92, 117, 0.35);
+      border: 1.5px dashed rgba(13, 92, 117, 0.28);
       border-radius: 22px;
       background:
-        linear-gradient(140deg, rgba(13, 92, 117, 0.08), rgba(215, 151, 61, 0.10)),
-        rgba(255,255,255,0.35);
+        linear-gradient(140deg, rgba(13, 92, 117, 0.05), rgba(118, 161, 132, 0.08)),
+        rgba(255,255,255,0.55);
       text-align: center;
       transition: 160ms ease;
     }
@@ -162,11 +163,11 @@
 
     button {
       width: 100%;
-      border: 0;
+      border: 1px solid rgba(13, 92, 117, 0.18);
       border-radius: 18px;
       padding: 13px 16px;
-      background: #162323;
-      color: #fff8ea;
+      background: linear-gradient(135deg, rgba(13, 92, 117, 0.10), rgba(118, 161, 132, 0.13));
+      color: #17324d;
       font-weight: 800;
       letter-spacing: 0.01em;
       cursor: pointer;
@@ -252,10 +253,11 @@
 
     h2 {
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 28px;
-      line-height: 1;
-      letter-spacing: -0.04em;
+      font-family: "Aptos Display", "Segoe UI", "Noto Sans", sans-serif;
+      font-size: 27px;
+      font-weight: 760;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
     }
 
     .card-note {
@@ -311,14 +313,74 @@
       background: linear-gradient(90deg, var(--cyan), var(--amber));
     }
 
-    .formula {
+    .formula-card {
       padding: 14px;
       border-radius: 18px;
-      background: #132322;
-      color: #fff6e8;
-      font: 12px/1.7 "Cascadia Code", "Consolas", monospace;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 251, 0.72);
+      color: var(--ink);
       overflow: auto;
-      white-space: pre;
+    }
+
+    .formula-title {
+      color: var(--blue);
+      font: 800 12px/1 "Cascadia Code", "Consolas", monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .math-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: #263a36;
+      font: 15px/1.7 "Cambria Math", "Times New Roman", serif;
+    }
+
+    .matrix {
+      display: inline-grid;
+      grid-template-columns: auto auto;
+      gap: 4px 16px;
+      padding: 7px 12px;
+      border-left: 2px solid rgba(13, 92, 117, 0.35);
+      border-right: 2px solid rgba(13, 92, 117, 0.35);
+      border-radius: 10px;
+      background: rgba(13, 92, 117, 0.045);
+    }
+
+    .formula-card i {
+      font-style: italic;
+    }
+
+    .delta-card {
+      display: grid;
+      gap: 7px;
+      padding: 15px;
+      border: 1px solid rgba(13, 92, 117, 0.15);
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(13, 92, 117, 0.07), rgba(118, 161, 132, 0.10));
+    }
+
+    .delta-card label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .delta-card strong {
+      font: 800 24px/1 "Cascadia Code", "Consolas", monospace;
+      letter-spacing: -0.04em;
+    }
+
+    .parameter-subtitle {
+      margin: 4px 0 -2px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     .two-col {
@@ -385,10 +447,10 @@
         <div class="status" id="statusText">No dataset loaded yet.</div>
 
         <div class="mini-grid">
-          <div class="metric"><label>Vx</label><strong id="metricVx">--</strong></div>
-          <div class="metric"><label>Vy</label><strong id="metricVy">--</strong></div>
-          <div class="metric"><label>Vint</label><strong id="metricVint">--</strong></div>
-          <div class="metric"><label>max error</label><strong id="metricError">--</strong></div>
+          <div class="metric"><label>Vx / Er</label><strong id="metricVx">--</strong></div>
+          <div class="metric"><label>Vy / Er</label><strong id="metricVy">--</strong></div>
+          <div class="metric"><label>Vint / Er</label><strong id="metricVint">--</strong></div>
+          <div class="metric"><label>max band error / Hz</label><strong id="metricError">--</strong></div>
         </div>
 
         <div class="control">
@@ -400,12 +462,20 @@
           <input id="contrastScale" type="range" min="0.55" max="1.8" value="1" step="0.05">
         </div>
 
-        <div class="formula">H_TB(q) = [ xiA(q), gamma(q);
-            gamma*(q), xiB(q) ]
-
-gamma(q) =
--tx [1 + exp(-i2π(q1+q2))]
--ty [exp(-i2πq1)+exp(-i2πq2)]</div>
+        <div class="formula-card">
+          <div class="formula-title">TB Hamiltonian</div>
+          <div class="math-line">
+            <span><i>H</i><sub>TB</sub>(<b>q</b>) =</span>
+            <span class="matrix">
+              <span>&xi;<sub>A</sub>(<b>q</b>)</span><span>&gamma;(<b>q</b>)</span>
+              <span>&gamma;<sup>*</sup>(<b>q</b>)</span><span>&xi;<sub>B</sub>(<b>q</b>)</span>
+            </span>
+          </div>
+          <div class="math-line">
+            <span>&gamma;(<b>q</b>) = &minus;<i>t</i><sub>x</sub>[1+e<sup>&minus;i2&pi;(q<sub>1</sub>+q<sub>2</sub>)</sup>]</span>
+            <span>&minus;<i>t</i><sub>y</sub>[e<sup>&minus;i2&pi;q<sub>1</sub></sup>+e<sup>&minus;i2&pi;q<sub>2</sub></sup>]</span>
+          </div>
+        </div>
       </aside>
 
       <section class="content">
@@ -414,7 +484,7 @@ gamma(q) =
             <div class="card-head">
               <div>
                 <h2>Lattice potential and hopping map</h2>
-                <p class="card-note">Heatmap shows \(V(x,y)\). Dots mark A/B sites; arrows show one representative bond for each named hopping.</p>
+                <p class="card-note">Heatmap shows \(V(x,y)\) with equal spatial axes. Dots mark A/B sites; arrows are labeled in Hz.</p>
               </div>
               <div class="badge">real-space</div>
             </div>
@@ -424,7 +494,7 @@ gamma(q) =
           <article class="panel card stack">
             <div>
               <h2>TB parameters</h2>
-              <p class="card-note">Values are read directly from the MATLAB-exported JSON, in units of recoil energy \(E_r\).</p>
+              <p class="card-note">Values are read directly from MATLAB JSON. Detuning is separated; hopping amplitudes are compared in Hz.</p>
             </div>
             <div class="parameter-list" id="parameterList"></div>
           </article>
@@ -434,7 +504,7 @@ gamma(q) =
           <div class="card-head">
             <div>
               <h2>PWE vs TB bands</h2>
-              <p class="card-note">High-symmetry path \(\Gamma-X-M-\Gamma\). Solid lines are PWE bands; dashed lines are the reconstructed TB bands.</p>
+              <p class="card-note">High-symmetry path \(\Gamma-X-M-\Gamma\). Solid lines show several PWE bands; dashed lines show the two-band TB reconstruction.</p>
             </div>
             <div class="badge">momentum-space</div>
           </div>
@@ -446,7 +516,7 @@ gamma(q) =
             <div class="card-head">
               <div>
                 <h2>Wannier A</h2>
-                <p class="card-note">Density \(|w_A(x,y)|^2\), downsampled for browser display.</p>
+                <p class="card-note">Density \(|w_A(x,y)|^2\), shown with equal spatial axes.</p>
               </div>
             </div>
             <canvas class="wannier-canvas" id="wannierACanvas"></canvas>
@@ -455,7 +525,7 @@ gamma(q) =
             <div class="card-head">
               <div>
                 <h2>Wannier B</h2>
-                <p class="card-note">Density \(|w_B(x,y)|^2\), downsampled for browser display.</p>
+                <p class="card-note">Density \(|w_B(x,y)|^2\), shown with equal spatial axes.</p>
               </div>
             </div>
             <canvas class="wannier-canvas" id="wannierBCanvas"></canvas>
@@ -467,7 +537,7 @@ gamma(q) =
 
   <script>
     const state = { data: null, arrowScale: 1, contrast: 1 };
-    const tbFields = ['epsilonA', 'epsilonB', 'Delta', 'tx', 'ty', 'tAd', 'tBd', 'tA2x', 'tA2y', 'tB2x', 'tB2y'];
+    const hoppingFields = ['tx', 'ty', 'tAd', 'tBd', 'tA2x', 'tA2y', 'tB2x', 'tB2y'];
     const palette = {
       blue: '#0d5c75',
       cyan: '#42b8b2',
@@ -577,28 +647,39 @@ gamma(q) =
 
     function renderHeader() {
       const { cfg, diagnostics } = state.data;
+      const recoil = recoilHz();
       elements.schemaBadge.textContent = state.data.schema.replaceAll('_', ' ');
-      document.getElementById('metricVx').textContent = format(cfg.Vx, 3);
-      document.getElementById('metricVy').textContent = format(cfg.Vy, 3);
-      document.getElementById('metricVint').textContent = format(cfg.Vint, 3);
-      document.getElementById('metricError').textContent = diagnostics?.maxBandError ? diagnostics.maxBandError.toExponential(2) : '--';
+      document.getElementById('metricVx').textContent = `${format(cfg.Vx, 3)} Er`;
+      document.getElementById('metricVy').textContent = `${format(cfg.Vy, 3)} Er`;
+      document.getElementById('metricVint').textContent = `${format(cfg.Vint, 3)} Er`;
+      document.getElementById('metricError').textContent = diagnostics?.maxBandError ? formatHz(diagnostics.maxBandError * recoil) : '--';
     }
 
     function renderParameterList() {
       const tb = state.data.tb;
-      const maxAbs = Math.max(...tbFields.map(name => Math.abs(Number(tb[name] || 0))), 1e-12);
-      elements.parameterList.innerHTML = tbFields.map(name => {
-        const value = Number(tb[name] || 0);
-        const width = 100 * Math.abs(value) / maxAbs;
+      const recoil = recoilHz();
+      const deltaHz = Number(tb.Delta || 0) * recoil;
+      const maxAbs = Math.max(...hoppingFields.map(name => Math.abs(Number(tb[name] || 0) * recoil)), 1e-12);
+      const rows = hoppingFields.map(name => {
+        const valueHz = Number(tb[name] || 0) * recoil;
+        const width = 100 * Math.abs(valueHz) / maxAbs;
+        const value = valueHz;
         const left = value >= 0 ? 50 : 50 - width / 2;
-        const color = value >= 0 ? 'linear-gradient(90deg, #42b8b2, #d7973d)' : 'linear-gradient(90deg, #c45a3d, #0d5c75)';
+        const color = value >= 0 ? 'linear-gradient(90deg, #2c7fb8, #76a184)' : 'linear-gradient(90deg, #c45a3d, #2c7fb8)';
         return `
           <div class="param-row">
             <span>${name}</span>
             <span class="bar"><span style="left:${left}%;width:${width / 2}%;background:${color}"></span></span>
-            <span class="value">${signed(value, 6)} Er</span>
+            <span class="value">${signedHz(value)}</span>
           </div>`;
       }).join('');
+      elements.parameterList.innerHTML = `
+        <div class="delta-card">
+          <label>Delta = epsilonB - epsilonA</label>
+          <strong>${signedHz(deltaHz)}</strong>
+        </div>
+        <div class="parameter-subtitle">hopping amplitudes</div>
+        ${rows}`;
     }
 
     function drawPotential() {
@@ -608,12 +689,12 @@ gamma(q) =
       if (!potential) return drawMessage(ctx, width, height, 'No potential grid in JSON.');
 
       const margin = { left: 44, right: 20, top: 24, bottom: 40 };
-      const plot = rectFromMargins(width, height, margin);
       const x = potential.x;
       const y = potential.y;
       const values = potential.values;
       const xMin = x[0], xMax = x[x.length - 1];
       const yMin = y[0], yMax = y[y.length - 1];
+      const plot = equalPlotRect(width, height, margin, xMin, xMax, yMin, yMax);
 
       ctx.clearRect(0, 0, width, height);
       roundRect(ctx, 0, 0, width, height, 22);
@@ -672,6 +753,7 @@ gamma(q) =
 
     function drawHoppingArrows(ctx, plot, xMin, xMax, yMin, yMax) {
       const arrows = state.data.lattice?.arrows || [];
+      const recoil = recoilHz();
       const maxAbs = Math.max(...arrows.map(a => Math.abs(a.value || 0)), 1e-12);
       for (const arrow of arrows) {
         const p1 = worldToCanvas(arrow.x1, arrow.y1, plot, xMin, xMax, yMin, yMax);
@@ -679,10 +761,23 @@ gamma(q) =
         const alpha = 0.35 + 0.65 * Math.min(1, Math.abs(arrow.value || 0) / maxAbs * state.arrowScale);
         const color = (arrow.value || 0) >= 0 ? `rgba(196,90,61,${alpha})` : `rgba(13,92,117,${alpha})`;
         drawArrow(ctx, p1.x, p1.y, p2.x, p2.y, color, 1.4 + 5.0 * Math.abs(arrow.value || 0) / maxAbs * state.arrowScale);
-        const mx = 0.5 * (p1.x + p2.x);
-        const my = 0.5 * (p1.y + p2.y);
-        drawLabel(ctx, `${arrow.symbol}=${format(arrow.value, 3)}`, mx, my);
+        const offset = labelOffset(arrow.symbol);
+        const mx = 0.5 * (p1.x + p2.x) + offset.dx;
+        const my = 0.5 * (p1.y + p2.y) + offset.dy;
+        drawLabel(ctx, `${arrow.symbol}=${signedHz((arrow.value || 0) * recoil)}`, mx, my, plot);
       }
+    }
+
+    function labelOffset(symbol) {
+      const offsets = {
+        't_y': { dx: 34, dy: -38 },
+        't_{Bd}': { dx: 42, dy: 24 },
+        't_{A2x}': { dx: 0, dy: -24 },
+        't_{A2y}': { dx: 48, dy: 0 },
+        't_{B2x}': { dx: 0, dy: 26 },
+        't_{B2y}': { dx: -48, dy: 0 }
+      };
+      return offsets[symbol] || { dx: 0, dy: 0 };
     }
 
     function drawBands() {
@@ -708,11 +803,15 @@ gamma(q) =
       const eMin = yMin - pad, eMax = yMax + pad;
 
       drawBandGrid(ctx, plot, xMin, xMax, eMin, eMax, band);
-      drawBandLine(ctx, plot, xs, pwe.map(row => row[0]), xMin, xMax, eMin, eMax, palette.blue, false);
-      drawBandLine(ctx, plot, xs, pwe.map(row => row[1]), xMin, xMax, eMin, eMax, palette.blue, false);
+      const pweCount = pwe[0]?.length || 0;
+      for (let bandIndex = 0; bandIndex < pweCount; bandIndex++) {
+        const color = bandIndex < 2 ? palette.blue : `rgba(80, 100, 94, ${0.34 + 0.07 * bandIndex})`;
+        const width = bandIndex < 2 ? 2.4 : 1.45;
+        drawBandLine(ctx, plot, xs, pwe.map(row => row[bandIndex]), xMin, xMax, eMin, eMax, color, false, width);
+      }
       drawBandLine(ctx, plot, xs, tb.map(row => row[0]), xMin, xMax, eMin, eMax, palette.red, true);
       drawBandLine(ctx, plot, xs, tb.map(row => row[1]), xMin, xMax, eMin, eMax, palette.red, true);
-      drawBandLegend(ctx, plot);
+      drawBandLegend(ctx, plot, pweCount);
     }
 
     function drawWannier(canvas, density, wannier, label) {
@@ -723,7 +822,9 @@ gamma(q) =
       if (!density || !wannier) return drawMessage(ctx, width, height, `No Wannier ${label} data in JSON.`);
 
       const margin = { left: 38, right: 18, top: 18, bottom: 34 };
-      const plot = rectFromMargins(width, height, margin);
+      const x = wannier.x || [-1, 1];
+      const y = wannier.y || [-1, 1];
+      const plot = equalPlotRect(width, height, margin, x[0], x[x.length - 1], y[0], y[y.length - 1]);
       drawHeatmap(ctx, plot, density, densityColor);
       ctx.strokeStyle = 'rgba(22,35,35,0.15)';
       ctx.strokeRect(plot.x, plot.y, plot.w, plot.h);
@@ -785,10 +886,10 @@ gamma(q) =
       ctx.fillText('Energy / Er', plot.x, plot.y - 8);
     }
 
-    function drawBandLine(ctx, plot, xs, ys, xMin, xMax, yMin, yMax, color, dashed) {
+    function drawBandLine(ctx, plot, xs, ys, xMin, xMax, yMin, yMax, color, dashed, lineWidth = 2.3) {
       ctx.save();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.3;
+      ctx.lineWidth = lineWidth;
       if (dashed) ctx.setLineDash([7, 6]);
       ctx.beginPath();
       xs.forEach((xValue, idx) => {
@@ -801,24 +902,29 @@ gamma(q) =
       ctx.restore();
     }
 
-    function drawBandLegend(ctx, plot) {
-      const x = plot.x + plot.w - 156;
+    function drawBandLegend(ctx, plot, pweCount) {
+      const x = plot.x + plot.w - 176;
       const y = plot.y + 16;
       ctx.fillStyle = 'rgba(255,248,234,0.84)';
-      roundRect(ctx, x - 12, y - 12, 146, 62, 15);
+      roundRect(ctx, x - 12, y - 12, 166, 84, 15);
       ctx.fill();
       ctx.strokeStyle = 'rgba(22,35,35,0.10)';
       ctx.stroke();
       ctx.font = '12px Cascadia Code, Consolas, monospace';
       ctx.fillStyle = palette.ink;
-      ctx.fillText('PWE', x + 38, y + 2);
-      ctx.fillText('TB', x + 38, y + 28);
+      ctx.fillText(`PWE low 2`, x + 38, y + 2);
+      ctx.fillText(`PWE higher (${Math.max(0, pweCount - 2)})`, x + 38, y + 28);
+      ctx.fillText('TB low 2', x + 38, y + 54);
       ctx.strokeStyle = palette.blue;
       ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x + 28, y - 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(80,100,94,0.58)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, y + 24); ctx.lineTo(x + 28, y + 24); ctx.stroke();
       ctx.strokeStyle = palette.red;
       ctx.setLineDash([7, 5]);
-      ctx.beginPath(); ctx.moveTo(x, y + 24); ctx.lineTo(x + 28, y + 24); ctx.stroke();
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(x, y + 50); ctx.lineTo(x + 28, y + 50); ctx.stroke();
       ctx.setLineDash([]);
     }
 
@@ -871,6 +977,21 @@ gamma(q) =
       };
     }
 
+    function equalPlotRect(width, height, margin, xMin, xMax, yMin, yMax) {
+      const available = rectFromMargins(width, height, margin);
+      const xRange = Math.max(xMax - xMin, 1e-12);
+      const yRange = Math.max(yMax - yMin, 1e-12);
+      const scale = Math.min(available.w / xRange, available.h / yRange);
+      const w = xRange * scale;
+      const h = yRange * scale;
+      return {
+        x: available.x + 0.5 * (available.w - w),
+        y: available.y + 0.5 * (available.h - h),
+        w,
+        h
+      };
+    }
+
     function worldToCanvas(x, y, plot, xMin, xMax, yMin, yMax) {
       return {
         x: mapLinear(x, xMin, xMax, plot.x, plot.x + plot.w),
@@ -911,12 +1032,16 @@ gamma(q) =
       ctx.restore();
     }
 
-    function drawLabel(ctx, text, x, y) {
+    function drawLabel(ctx, text, x, y, bounds = null) {
       ctx.save();
       ctx.font = '800 11px Cascadia Code, Consolas, monospace';
       const metrics = ctx.measureText(text);
       const w = metrics.width + 12;
       const h = 20;
+      if (bounds) {
+        x = clamp(x, bounds.x + w / 2 + 4, bounds.x + bounds.w - w / 2 - 4);
+        y = clamp(y, bounds.y + h / 2 + 4, bounds.y + bounds.h - h / 2 - 4);
+      }
       roundRect(ctx, x - w / 2, y - h / 2, w, h, 10);
       ctx.fillStyle = 'rgba(255,248,234,0.86)';
       ctx.fill();
@@ -945,21 +1070,21 @@ gamma(q) =
 
     function potentialColor(t) {
       return ramp(t, [
-        [15, 45, 55],
-        [13, 92, 117],
-        [66, 184, 178],
-        [215, 151, 61],
-        [255, 248, 234]
+        [23, 50, 77],
+        [44, 127, 184],
+        [127, 205, 187],
+        [255, 255, 191],
+        [217, 95, 14]
       ]);
     }
 
     function densityColor(t) {
       return ramp(t, [
-        [255, 248, 234],
-        [210, 229, 208],
-        [66, 184, 178],
-        [13, 92, 117],
-        [22, 35, 35]
+        [255, 253, 245],
+        [230, 242, 215],
+        [151, 214, 184],
+        [44, 127, 184],
+        [23, 50, 77]
       ]);
     }
 
@@ -987,10 +1112,30 @@ gamma(q) =
       return numeric.toFixed(digits);
     }
 
+    function recoilHz() {
+      return Number(state.data?.physical?.recoilHz || 0) || 2030.0;
+    }
+
+    function formatHz(value) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return '--';
+      const absValue = Math.abs(numeric);
+      if (absValue >= 1000) return `${(numeric / 1000).toFixed(3)} kHz`;
+      if (absValue >= 10) return `${numeric.toFixed(2)} Hz`;
+      if (absValue >= 1) return `${numeric.toFixed(3)} Hz`;
+      return `${numeric.toFixed(4)} Hz`;
+    }
+
     function signed(value, digits = 5) {
       const numeric = Number(value);
       if (!Number.isFinite(numeric)) return '--';
       return `${numeric >= 0 ? '+' : ''}${format(numeric, digits)}`;
+    }
+
+    function signedHz(value) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return '--';
+      return `${numeric >= 0 ? '+' : ''}${formatHz(numeric)}`;
     }
 
     function labelText(text) {

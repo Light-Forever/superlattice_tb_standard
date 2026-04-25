@@ -24,18 +24,37 @@ cfg = result.cfg;
 data = struct();
 data.schema = 'superlattice_tb_visualization_v1';
 data.generatedAt = datestr(now, 'yyyy-mm-dd HH:MM:SS');
-data.units = struct('energy', 'Er', 'length', '1/k');
+recoilHz = rb87_1064_recoil_hz();
+data.units = struct('energy', 'Er', 'frequency', 'Hz', 'length', '1/k');
+data.physical = struct('atom', 'Rb87', 'laserWavelengthNm', 1064, 'recoilHz', recoilHz);
 data.cfg = keep_cfg_fields(cfg);
 data.tb = tb;
+data.tbHz = scale_struct(tb, recoilHz);
 data.diagnostics = struct( ...
     'maxBandError', result.diagnostics.maxBandError, ...
+    'maxBandErrorHz', result.diagnostics.maxBandError * recoilHz, ...
     'initialSpread', result.diagnostics.initialSpread, ...
     'finalSpread', result.diagnostics.finalSpread, ...
     'finalCenters', result.strictMlwf.finalCenters);
-data.potential = build_potential_grid(cfg, 121);
+data.potential = build_potential_grid(cfg, 141);
 data.lattice = build_lattice_geometry(tb);
-data.highSymmetry = build_high_symmetry_bands(cfg, tb, 80);
+data.highSymmetry = build_high_symmetry_bands(cfg, tb, 80, 6);
 data.wannier = build_wannier_payload(result.wannier, 61);
+end
+
+function recoilHz = rb87_1064_recoil_hz()
+hPlanck = 6.62607015e-34;
+massRb87 = 1.44316060e-25;
+lambdaLaser = 1064e-9;
+recoilHz = hPlanck / (2 * massRb87 * lambdaLaser^2);
+end
+
+function output = scale_struct(input, factor)
+fields = fieldnames(input);
+output = struct();
+for idx = 1:numel(fields)
+    output.(fields{idx}) = input.(fields{idx}) * factor;
+end
 end
 
 function cfgOut = keep_cfg_fields(cfg)
@@ -51,8 +70,8 @@ end
 end
 
 function potential = build_potential_grid(cfg, nGrid)
-x = linspace(-0.5 * pi, 2.5 * pi, nGrid);
-y = linspace(-0.5 * pi, 2.5 * pi, nGrid);
+x = linspace(-0.5 * pi, 3.5 * pi, nGrid);
+y = linspace(-0.5 * pi, 3.5 * pi, nGrid);
 [X, Y] = meshgrid(x, y);
 V = -(cfg.Vx * cos(X).^2 + cfg.Vy * cos(Y).^2 + cfg.Vint * cos(X) .* cos(Y));
 
@@ -67,8 +86,8 @@ end
 function lattice = build_lattice_geometry(tb)
 sites = repmat(struct('x', 0, 'y', 0, 'sublattice', 'A'), 0, 1);
 count = 0;
-for mx = -1:3
-    for my = -1:3
+for mx = -1:4
+    for my = -1:4
         count = count + 1;
         sites(count).x = mx * pi;
         sites(count).y = my * pi;
@@ -85,8 +104,8 @@ arrows = [ ...
     make_arrow(0, 0, 0, pi, 't_y', tb.ty, 'AB y'); ...
     make_arrow(0, 0, pi, pi, 't_{Ad}', tb.tAd, 'AA diagonal'); ...
     make_arrow(pi, 0, 0, pi, 't_{Bd}', tb.tBd, 'BB diagonal'); ...
-    make_arrow(0, 0, 2 * pi, 0, 't_{A2x}', tb.tA2x, 'AA 2x'); ...
-    make_arrow(0, 0, 0, 2 * pi, 't_{A2y}', tb.tA2y, 'AA 2y'); ...
+    make_arrow(0, 2 * pi, 2 * pi, 2 * pi, 't_{A2x}', tb.tA2x, 'AA 2x'); ...
+    make_arrow(2 * pi, 0, 2 * pi, 2 * pi, 't_{A2y}', tb.tA2y, 'AA 2y'); ...
     make_arrow(pi, 0, 3 * pi, 0, 't_{B2x}', tb.tB2x, 'BB 2x'); ...
     make_arrow(pi, 0, pi, 2 * pi, 't_{B2y}', tb.tB2y, 'BB 2y')];
 
@@ -100,7 +119,7 @@ arrow = struct('x1', x1, 'y1', y1, 'x2', x2, 'y2', y2, ...
     'symbol', symbol, 'value', value, 'label', labelText);
 end
 
-function highSymmetry = build_high_symmetry_bands(cfg, tb, pointsPerSegment)
+function highSymmetry = build_high_symmetry_bands(cfg, tb, pointsPerSegment, bandCount)
 nodes = [0, 0; 0.5, 0; 0.5, 0.5; 0, 0];
 labels = {'\Gamma', 'X', 'M', '\Gamma'};
 
@@ -136,13 +155,13 @@ for segment = 1:size(nodes, 1) - 1
     nodePositions(segment + 1) = distance;
 end
 
-bandsPwe = zeros(numel(q1), 2);
+bandsPwe = zeros(numel(q1), bandCount);
 for idx = 1:numel(q1)
     kx = q1(idx) + q2(idx);
     ky = q1(idx) - q2(idx);
     H = build_superlattice_pwe_hamiltonian(cfg.Vx, cfg.Vy, cfg.Vint, cfg.npw, kx, ky);
     values = sort(real(eig(full(H))), 'ascend');
-    bandsPwe(idx, :) = values(1:2);
+    bandsPwe(idx, :) = values(1:bandCount);
 end
 bandsTbGrid = evaluate_named_tb_bands(tb, q1, q2);
 bandsTb = reshape(bandsTbGrid, [], 2);
@@ -155,7 +174,8 @@ highSymmetry.q1 = q1;
 highSymmetry.q2 = q2;
 highSymmetry.bandsPwe = bandsPwe;
 highSymmetry.bandsTb = bandsTb;
-highSymmetry.maxError = max(abs(bandsTb - bandsPwe), [], 'all');
+highSymmetry.maxError = max(abs(bandsTb - bandsPwe(:, 1:2)), [], 'all');
+highSymmetry.pweBandCount = bandCount;
 end
 
 function payload = build_wannier_payload(wannier, maxGrid)
@@ -163,6 +183,14 @@ x = wannier.x;
 y = wannier.y;
 psiA = wannier.psiA;
 psiB = wannier.psiB;
+
+squareLimit = min(max(abs(x)), max(abs(y)));
+xKeep = find(x >= -squareLimit & x <= squareLimit);
+yKeep = find(y >= -squareLimit & y <= squareLimit);
+x = x(xKeep);
+y = y(yKeep);
+psiA = psiA(yKeep, xKeep);
+psiB = psiB(yKeep, xKeep);
 
 stride = max(1, ceil(numel(x) / maxGrid));
 indicesX = 1:stride:numel(x);
