@@ -200,7 +200,30 @@ tB2x, tB2y
 
 主脚本会同时以 \(E_r\) 和 Hz 打印参数。Hz 换算默认使用 \(^{87}\mathrm{Rb}\) 原子和 1064 nm 激光。
 
-### 6. 验证方法
+### 6. HTML 可视化
+
+本仓库提供一个静态 HTML 可视化页面：
+
+```text
+visualize_superlattice_tb.html
+```
+
+它读取 MATLAB 导出的 JSON 数据，展示势能图、A/B 格点、代表性 hopping 箭头、TB 参数、Wannier 密度以及 PWE/TB 能带对比。生成 JSON 的命令为
+
+```matlab
+cfg = struct('Vx',6,'Vy',6,'Vint',2,'npw',4,'nk',15);
+export_superlattice_tb_visualization_data(cfg);
+```
+
+默认会写入
+
+```text
+visualization_data/superlattice_tb_default.json
+```
+
+打开 HTML 后，可以直接拖入这个 JSON 文件；如果通过本地服务器或 GitHub Pages 打开，也可以点击页面中的 `Load bundled default JSON`。
+
+### 7. 验证方法
 
 运行
 
@@ -423,7 +446,30 @@ Important diagnostic fields:
 
 The main script prints parameters in both \(E_r\) and Hz. The Hz conversion uses \(^{87}\mathrm{Rb}\) and a 1064 nm laser by default.
 
-### 6. Validation
+### 6. HTML Visualization
+
+This repository includes a static HTML viewer:
+
+```text
+visualize_superlattice_tb.html
+```
+
+It reads MATLAB-exported JSON data and displays the potential landscape, A/B sites, representative hopping arrows, TB parameters, Wannier densities, and PWE/TB band comparison. Generate JSON data with
+
+```matlab
+cfg = struct('Vx',6,'Vy',6,'Vint',2,'npw',4,'nk',15);
+export_superlattice_tb_visualization_data(cfg);
+```
+
+By default, the JSON file is written to
+
+```text
+visualization_data/superlattice_tb_default.json
+```
+
+Open the HTML page and drop this JSON file into the viewer. If the page is served through a local server or GitHub Pages, the `Load bundled default JSON` button can load the bundled file directly.
+
+### 7. Validation
 
 Run
 

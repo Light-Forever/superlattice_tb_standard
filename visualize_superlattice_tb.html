@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Superlattice TB Visualizer</title>
+  <style>
+    :root {
+      --ink: #162323;
+      --muted: #6d7b76;
+      --paper: #f6f0e5;
+      --panel: rgba(255, 252, 244, 0.84);
+      --line: rgba(22, 35, 35, 0.13);
+      --blue: #0d5c75;
+      --cyan: #42b8b2;
+      --amber: #d7973d;
+      --red: #c45a3d;
+      --green: #567b56;
+      --shadow: 0 24px 80px rgba(38, 49, 45, 0.18);
+      --radius: 28px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Aptos Display", "Trebuchet MS", "Gill Sans", sans-serif;
+      background:
+        radial-gradient(circle at 8% 8%, rgba(215, 151, 61, 0.26), transparent 28rem),
+        radial-gradient(circle at 90% 10%, rgba(66, 184, 178, 0.24), transparent 26rem),
+        linear-gradient(135deg, #f8f1e4 0%, #e9efe7 44%, #e7ded0 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.32;
+      background-image:
+        linear-gradient(rgba(22, 35, 35, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22, 35, 35, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    .app {
+      width: min(1500px, calc(100vw - 38px));
+      margin: 0 auto;
+      padding: 32px 0 44px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--blue);
+      font: 700 13px/1 "Cascadia Code", "Consolas", monospace;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 920px;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 5vw, 74px);
+      line-height: 0.94;
+      letter-spacing: -0.055em;
+    }
+
+    .subhead {
+      max-width: 780px;
+      margin: 16px 0 0;
+      color: #4b5b56;
+      font-size: 17px;
+      line-height: 1.62;
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 11px 15px;
+      background: rgba(255,255,255,0.45);
+      color: #35504a;
+      font: 700 12px/1 "Cascadia Code", "Consolas", monospace;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 18px;
+      padding: 20px;
+    }
+
+    .stack { display: grid; gap: 16px; }
+
+    .dropzone {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 156px;
+      padding: 18px;
+      border: 1.5px dashed rgba(13, 92, 117, 0.35);
+      border-radius: 22px;
+      background:
+        linear-gradient(140deg, rgba(13, 92, 117, 0.08), rgba(215, 151, 61, 0.10)),
+        rgba(255,255,255,0.35);
+      text-align: center;
+      transition: 160ms ease;
+    }
+
+    .dropzone.dragover {
+      transform: translateY(-2px);
+      border-color: var(--blue);
+      box-shadow: 0 18px 42px rgba(13, 92, 117, 0.18);
+    }
+
+    .dropzone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .drop-copy {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 18px;
+      padding: 13px 16px;
+      background: #162323;
+      color: #fff8ea;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 24px rgba(22, 35, 35, 0.20);
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.44);
+    }
+
+    .metric label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .metric strong {
+      display: block;
+      font: 800 18px/1.1 "Cascadia Code", "Consolas", monospace;
+      letter-spacing: -0.04em;
+    }
+
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #40514c;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .content {
+      display: grid;
+      gap: 22px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
+      gap: 22px;
+    }
+
+    .card {
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .card-note {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 22px;
+      background: #fff9ed;
+      border: 1px solid rgba(22, 35, 35, 0.10);
+    }
+
+    #potentialCanvas { height: 610px; }
+    #bandsCanvas { height: 410px; }
+    .wannier-canvas { height: 270px; }
+
+    .parameter-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .param-row {
+      display: grid;
+      grid-template-columns: 82px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(22,35,35,0.08);
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 12px;
+    }
+
+    .param-row:last-child { border-bottom: 0; }
+
+    .bar {
+      position: relative;
+      height: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(22,35,35,0.08);
+    }
+
+    .bar span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--amber));
+    }
+
+    .formula {
+      padding: 14px;
+      border-radius: 18px;
+      background: #132322;
+      color: #fff6e8;
+      font: 12px/1.7 "Cascadia Code", "Consolas", monospace;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .status {
+      min-height: 20px;
+      color: var(--green);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      min-height: 260px;
+      color: var(--muted);
+      text-align: center;
+      padding: 28px;
+    }
+
+    @media (max-width: 1120px) {
+      .layout, .hero-grid, .two-col { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      header { grid-template-columns: 1fr; }
+      #potentialCanvas { height: 520px; }
+    }
+
+    @media (max-width: 680px) {
+      .app { width: min(100vw - 22px, 1500px); padding-top: 20px; }
+      .card, .sidebar { padding: 15px; }
+      .mini-grid { grid-template-columns: 1fr; }
+      .param-row { grid-template-columns: 74px 1fr; }
+      .param-row .value { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <p class="eyebrow">Strict MV-MLWF JSON viewer</p>
+        <h1>2D superlattice tight-binding dashboard</h1>
+        <p class="subhead">Load JSON data exported by MATLAB, then inspect the lattice potential, A/B sites, representative hopping channels, Wannier densities, and PWE-vs-TB band reconstruction in one live view.</p>
+      </div>
+      <div class="badge" id="schemaBadge">waiting for data</div>
+    </header>
+
+    <section class="layout">
+      <aside class="panel sidebar stack">
+        <div class="dropzone" id="dropzone">
+          <input id="fileInput" type="file" accept="application/json,.json">
+          <div>
+            <p class="drop-title">Drop JSON here</p>
+            <p class="drop-copy">Use data from <code>export_superlattice_tb_visualization_data</code>.</p>
+          </div>
+        </div>
+        <button id="loadDefaultBtn">Load bundled default JSON</button>
+        <p class="hint">If the browser blocks local file fetching, use the drop zone above. No backend is required.</p>
+        <div class="status" id="statusText">No dataset loaded yet.</div>
+
+        <div class="mini-grid">
+          <div class="metric"><label>Vx</label><strong id="metricVx">--</strong></div>
+          <div class="metric"><label>Vy</label><strong id="metricVy">--</strong></div>
+          <div class="metric"><label>Vint</label><strong id="metricVint">--</strong></div>
+          <div class="metric"><label>max error</label><strong id="metricError">--</strong></div>
+        </div>
+
+        <div class="control">
+          <label>Hopping arrow scale <span id="arrowScaleValue">1.00</span></label>
+          <input id="arrowScale" type="range" min="0.4" max="2.4" value="1" step="0.05">
+        </div>
+        <div class="control">
+          <label>Potential contrast <span id="contrastValue">1.00</span></label>
+          <input id="contrastScale" type="range" min="0.55" max="1.8" value="1" step="0.05">
+        </div>
+
+        <div class="formula">H_TB(q) = [ xiA(q), gamma(q);
+            gamma*(q), xiB(q) ]
+
+gamma(q) =
+-tx [1 + exp(-i2π(q1+q2))]
+-ty [exp(-i2πq1)+exp(-i2πq2)]</div>
+      </aside>
+
+      <section class="content">
+        <div class="hero-grid">
+          <article class="panel card">
+            <div class="card-head">
+              <div>
+                <h2>Lattice potential and hopping map</h2>
+                <p class="card-note">Heatmap shows \(V(x,y)\). Dots mark A/B sites; arrows show one representative bond for each named hopping.</p>
+              </div>
+              <div class="badge">real-space</div>
+            </div>
+            <canvas id="potentialCanvas"></canvas>
+          </article>
+
+          <article class="panel card stack">
+            <div>
+              <h2>TB parameters</h2>
+              <p class="card-note">Values are read directly from the MATLAB-exported JSON, in units of recoil energy \(E_r\).</p>
+            </div>
+            <div class="parameter-list" id="parameterList"></div>
+          </article>
+        </div>
+
+        <article class="panel card">
+          <div class="card-head">
+            <div>
+              <h2>PWE vs TB bands</h2>
+              <p class="card-note">High-symmetry path \(\Gamma-X-M-\Gamma\). Solid lines are PWE bands; dashed lines are the reconstructed TB bands.</p>
+            </div>
+            <div class="badge">momentum-space</div>
+          </div>
+          <canvas id="bandsCanvas"></canvas>
+        </article>
+
+        <div class="two-col">
+          <article class="panel card">
+            <div class="card-head">
+              <div>
+                <h2>Wannier A</h2>
+                <p class="card-note">Density \(|w_A(x,y)|^2\), downsampled for browser display.</p>
+              </div>
+            </div>
+            <canvas class="wannier-canvas" id="wannierACanvas"></canvas>
+          </article>
+          <article class="panel card">
+            <div class="card-head">
+              <div>
+                <h2>Wannier B</h2>
+                <p class="card-note">Density \(|w_B(x,y)|^2\), downsampled for browser display.</p>
+              </div>
+            </div>
+            <canvas class="wannier-canvas" id="wannierBCanvas"></canvas>
+          </article>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const state = { data: null, arrowScale: 1, contrast: 1 };
+    const tbFields = ['epsilonA', 'epsilonB', 'Delta', 'tx', 'ty', 'tAd', 'tBd', 'tA2x', 'tA2y', 'tB2x', 'tB2y'];
+    const palette = {
+      blue: '#0d5c75',
+      cyan: '#42b8b2',
+      amber: '#d7973d',
+      red: '#c45a3d',
+      ink: '#162323',
+      cream: '#fff8ea'
+    };
+
+    const elements = {
+      fileInput: document.getElementById('fileInput'),
+      dropzone: document.getElementById('dropzone'),
+      loadDefaultBtn: document.getElementById('loadDefaultBtn'),
+      statusText: document.getElementById('statusText'),
+      schemaBadge: document.getElementById('schemaBadge'),
+      arrowScale: document.getElementById('arrowScale'),
+      arrowScaleValue: document.getElementById('arrowScaleValue'),
+      contrastScale: document.getElementById('contrastScale'),
+      contrastValue: document.getElementById('contrastValue'),
+      parameterList: document.getElementById('parameterList'),
+      potentialCanvas: document.getElementById('potentialCanvas'),
+      bandsCanvas: document.getElementById('bandsCanvas'),
+      wannierACanvas: document.getElementById('wannierACanvas'),
+      wannierBCanvas: document.getElementById('wannierBCanvas')
+    };
+
+    elements.fileInput.addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (file) readJsonFile(file);
+    });
+
+    elements.dropzone.addEventListener('dragover', event => {
+      event.preventDefault();
+      elements.dropzone.classList.add('dragover');
+    });
+    elements.dropzone.addEventListener('dragleave', () => elements.dropzone.classList.remove('dragover'));
+    elements.dropzone.addEventListener('drop', event => {
+      event.preventDefault();
+      elements.dropzone.classList.remove('dragover');
+      const file = event.dataTransfer.files[0];
+      if (file) readJsonFile(file);
+    });
+
+    elements.loadDefaultBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch('visualization_data/superlattice_tb_default.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        loadData(await response.json(), 'visualization_data/superlattice_tb_default.json');
+      } catch (error) {
+        setStatus(`Default JSON could not be fetched. Open the file with the drop zone instead. (${error.message})`, true);
+      }
+    });
+
+    elements.arrowScale.addEventListener('input', () => {
+      state.arrowScale = Number(elements.arrowScale.value);
+      elements.arrowScaleValue.textContent = state.arrowScale.toFixed(2);
+      renderAll();
+    });
+
+    elements.contrastScale.addEventListener('input', () => {
+      state.contrast = Number(elements.contrastScale.value);
+      elements.contrastValue.textContent = state.contrast.toFixed(2);
+      renderAll();
+    });
+
+    window.addEventListener('resize', debounce(renderAll, 120));
+
+    renderEmpty();
+
+    function readJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          loadData(JSON.parse(reader.result), file.name);
+        } catch (error) {
+          setStatus(`Could not parse JSON: ${error.message}`, true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadData(data, sourceName) {
+      state.data = normalizeData(data);
+      setStatus(`Loaded ${sourceName}. Generated at ${state.data.generatedAt || 'unknown time'}.`, false);
+      renderAll();
+    }
+
+    function normalizeData(data) {
+      if (!data || data.schema !== 'superlattice_tb_visualization_v1') {
+        throw new Error('Unsupported JSON schema.');
+      }
+      return data;
+    }
+
+    function renderAll() {
+      if (!state.data) {
+        renderEmpty();
+        return;
+      }
+      renderHeader();
+      renderParameterList();
+      drawPotential();
+      drawBands();
+      drawWannier(elements.wannierACanvas, state.data.wannier?.densityA, state.data.wannier, 'A');
+      drawWannier(elements.wannierBCanvas, state.data.wannier?.densityB, state.data.wannier, 'B');
+    }
+
+    function renderHeader() {
+      const { cfg, diagnostics } = state.data;
+      elements.schemaBadge.textContent = state.data.schema.replaceAll('_', ' ');
+      document.getElementById('metricVx').textContent = format(cfg.Vx, 3);
+      document.getElementById('metricVy').textContent = format(cfg.Vy, 3);
+      document.getElementById('metricVint').textContent = format(cfg.Vint, 3);
+      document.getElementById('metricError').textContent = diagnostics?.maxBandError ? diagnostics.maxBandError.toExponential(2) : '--';
+    }
+
+    function renderParameterList() {
+      const tb = state.data.tb;
+      const maxAbs = Math.max(...tbFields.map(name => Math.abs(Number(tb[name] || 0))), 1e-12);
+      elements.parameterList.innerHTML = tbFields.map(name => {
+        const value = Number(tb[name] || 0);
+        const width = 100 * Math.abs(value) / maxAbs;
+        const left = value >= 0 ? 50 : 50 - width / 2;
+        const color = value >= 0 ? 'linear-gradient(90deg, #42b8b2, #d7973d)' : 'linear-gradient(90deg, #c45a3d, #0d5c75)';
+        return `
+          <div class="param-row">
+            <span>${name}</span>
+            <span class="bar"><span style="left:${left}%;width:${width / 2}%;background:${color}"></span></span>
+            <span class="value">${signed(value, 6)} Er</span>
+          </div>`;
+      }).join('');
+    }
+
+    function drawPotential() {
+      const canvas = elements.potentialCanvas;
+      const { ctx, width, height } = fitCanvas(canvas);
+      const potential = state.data.potential;
+      if (!potential) return drawMessage(ctx, width, height, 'No potential grid in JSON.');
+
+      const margin = { left: 44, right: 20, top: 24, bottom: 40 };
+      const plot = rectFromMargins(width, height, margin);
+      const x = potential.x;
+      const y = potential.y;
+      const values = potential.values;
+      const xMin = x[0], xMax = x[x.length - 1];
+      const yMin = y[0], yMax = y[y.length - 1];
+
+      ctx.clearRect(0, 0, width, height);
+      roundRect(ctx, 0, 0, width, height, 22);
+      ctx.clip();
+      ctx.fillStyle = '#fff8ea';
+      ctx.fillRect(0, 0, width, height);
+
+      const image = ctx.createImageData(Math.max(1, Math.floor(plot.w)), Math.max(1, Math.floor(plot.h)));
+      const ny = values.length;
+      const nx = values[0].length;
+      const minV = potential.min;
+      const maxV = potential.max;
+      for (let py = 0; py < image.height; py++) {
+        for (let px = 0; px < image.width; px++) {
+          const ix = Math.min(nx - 1, Math.floor(px / image.width * nx));
+          const iy = Math.min(ny - 1, Math.floor((1 - py / image.height) * ny));
+          let t = (values[iy][ix] - minV) / Math.max(maxV - minV, 1e-12);
+          t = clamp((t - 0.5) * state.contrast + 0.5, 0, 1);
+          const rgb = potentialColor(t);
+          const idx = 4 * (py * image.width + px);
+          image.data[idx] = rgb[0];
+          image.data[idx + 1] = rgb[1];
+          image.data[idx + 2] = rgb[2];
+          image.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, plot.x, plot.y);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(22,35,35,0.18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(plot.x, plot.y, plot.w, plot.h);
+      drawAxes(ctx, plot, xMin, xMax, yMin, yMax);
+      drawSites(ctx, plot, xMin, xMax, yMin, yMax);
+      drawHoppingArrows(ctx, plot, xMin, xMax, yMin, yMax);
+      ctx.restore();
+    }
+
+    function drawSites(ctx, plot, xMin, xMax, yMin, yMax) {
+      const sites = state.data.lattice?.sites || [];
+      for (const site of sites) {
+        if (site.x < xMin || site.x > xMax || site.y < yMin || site.y > yMax) continue;
+        const p = worldToCanvas(site.x, site.y, plot, xMin, xMax, yMin, yMax);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, site.sublattice === 'A' ? 7.5 : 6.7, 0, Math.PI * 2);
+        ctx.fillStyle = site.sublattice === 'A' ? '#fff1d0' : '#d4fff7';
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = site.sublattice === 'A' ? palette.red : palette.blue;
+        ctx.stroke();
+        ctx.fillStyle = site.sublattice === 'A' ? palette.red : palette.blue;
+        ctx.font = '800 11px Cascadia Code, Consolas, monospace';
+        ctx.fillText(site.sublattice, p.x + 8, p.y - 8);
+      }
+    }
+
+    function drawHoppingArrows(ctx, plot, xMin, xMax, yMin, yMax) {
+      const arrows = state.data.lattice?.arrows || [];
+      const maxAbs = Math.max(...arrows.map(a => Math.abs(a.value || 0)), 1e-12);
+      for (const arrow of arrows) {
+        const p1 = worldToCanvas(arrow.x1, arrow.y1, plot, xMin, xMax, yMin, yMax);
+        const p2 = worldToCanvas(arrow.x2, arrow.y2, plot, xMin, xMax, yMin, yMax);
+        const alpha = 0.35 + 0.65 * Math.min(1, Math.abs(arrow.value || 0) / maxAbs * state.arrowScale);
+        const color = (arrow.value || 0) >= 0 ? `rgba(196,90,61,${alpha})` : `rgba(13,92,117,${alpha})`;
+        drawArrow(ctx, p1.x, p1.y, p2.x, p2.y, color, 1.4 + 5.0 * Math.abs(arrow.value || 0) / maxAbs * state.arrowScale);
+        const mx = 0.5 * (p1.x + p2.x);
+        const my = 0.5 * (p1.y + p2.y);
+        drawLabel(ctx, `${arrow.symbol}=${format(arrow.value, 3)}`, mx, my);
+      }
+    }
+
+    function drawBands() {
+      const canvas = elements.bandsCanvas;
+      const { ctx, width, height } = fitCanvas(canvas);
+      const band = state.data.highSymmetry;
+      if (!band) return drawMessage(ctx, width, height, 'No band path in JSON.');
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#fff8ea';
+      ctx.fillRect(0, 0, width, height);
+
+      const margin = { left: 62, right: 24, top: 24, bottom: 52 };
+      const plot = rectFromMargins(width, height, margin);
+      const xs = band.x;
+      const pwe = band.bandsPwe;
+      const tb = band.bandsTb;
+      const allValues = pwe.flat().concat(tb.flat()).map(Number);
+      const yMin = Math.min(...allValues);
+      const yMax = Math.max(...allValues);
+      const pad = Math.max(0.12, 0.08 * (yMax - yMin));
+      const xMin = xs[0], xMax = xs[xs.length - 1];
+      const eMin = yMin - pad, eMax = yMax + pad;
+
+      drawBandGrid(ctx, plot, xMin, xMax, eMin, eMax, band);
+      drawBandLine(ctx, plot, xs, pwe.map(row => row[0]), xMin, xMax, eMin, eMax, palette.blue, false);
+      drawBandLine(ctx, plot, xs, pwe.map(row => row[1]), xMin, xMax, eMin, eMax, palette.blue, false);
+      drawBandLine(ctx, plot, xs, tb.map(row => row[0]), xMin, xMax, eMin, eMax, palette.red, true);
+      drawBandLine(ctx, plot, xs, tb.map(row => row[1]), xMin, xMax, eMin, eMax, palette.red, true);
+      drawBandLegend(ctx, plot);
+    }
+
+    function drawWannier(canvas, density, wannier, label) {
+      const { ctx, width, height } = fitCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#fff8ea';
+      ctx.fillRect(0, 0, width, height);
+      if (!density || !wannier) return drawMessage(ctx, width, height, `No Wannier ${label} data in JSON.`);
+
+      const margin = { left: 38, right: 18, top: 18, bottom: 34 };
+      const plot = rectFromMargins(width, height, margin);
+      drawHeatmap(ctx, plot, density, densityColor);
+      ctx.strokeStyle = 'rgba(22,35,35,0.15)';
+      ctx.strokeRect(plot.x, plot.y, plot.w, plot.h);
+      ctx.fillStyle = palette.ink;
+      ctx.font = '700 12px Cascadia Code, Consolas, monospace';
+      ctx.fillText(`|w_${label}(x,y)|^2`, plot.x + 10, plot.y + 18);
+    }
+
+    function drawHeatmap(ctx, plot, matrix, colorFunc) {
+      const image = ctx.createImageData(Math.max(1, Math.floor(plot.w)), Math.max(1, Math.floor(plot.h)));
+      const ny = matrix.length;
+      const nx = matrix[0].length;
+      const maxValue = Math.max(...matrix.flat().map(Number), 1e-12);
+      for (let py = 0; py < image.height; py++) {
+        for (let px = 0; px < image.width; px++) {
+          const ix = Math.min(nx - 1, Math.floor(px / image.width * nx));
+          const iy = Math.min(ny - 1, Math.floor((1 - py / image.height) * ny));
+          const t = Math.sqrt(Math.max(0, matrix[iy][ix]) / maxValue);
+          const rgb = colorFunc(t);
+          const idx = 4 * (py * image.width + px);
+          image.data[idx] = rgb[0];
+          image.data[idx + 1] = rgb[1];
+          image.data[idx + 2] = rgb[2];
+          image.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, plot.x, plot.y);
+    }
+
+    function drawBandGrid(ctx, plot, xMin, xMax, yMin, yMax, band) {
+      ctx.strokeStyle = 'rgba(22,35,35,0.10)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = plot.y + plot.h * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(plot.x, y);
+        ctx.lineTo(plot.x + plot.w, y);
+        ctx.stroke();
+        const energy = yMax - (yMax - yMin) * i / 4;
+        ctx.fillStyle = '#66736e';
+        ctx.font = '11px Cascadia Code, Consolas, monospace';
+        ctx.fillText(format(energy, 2), 10, y + 4);
+      }
+      for (let i = 0; i < band.nodePositions.length; i++) {
+        const x = mapLinear(band.nodePositions[i], xMin, xMax, plot.x, plot.x + plot.w);
+        ctx.strokeStyle = 'rgba(22,35,35,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(x, plot.y);
+        ctx.lineTo(x, plot.y + plot.h);
+        ctx.stroke();
+        ctx.fillStyle = palette.ink;
+        ctx.font = '800 13px Cascadia Code, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(labelText(band.labels[i]), x, plot.y + plot.h + 26);
+        ctx.textAlign = 'start';
+      }
+      ctx.fillStyle = '#66736e';
+      ctx.font = '12px Cascadia Code, Consolas, monospace';
+      ctx.fillText('Energy / Er', plot.x, plot.y - 8);
+    }
+
+    function drawBandLine(ctx, plot, xs, ys, xMin, xMax, yMin, yMax, color, dashed) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.3;
+      if (dashed) ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      xs.forEach((xValue, idx) => {
+        const x = mapLinear(xValue, xMin, xMax, plot.x, plot.x + plot.w);
+        const y = mapLinear(ys[idx], yMin, yMax, plot.y + plot.h, plot.y);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBandLegend(ctx, plot) {
+      const x = plot.x + plot.w - 156;
+      const y = plot.y + 16;
+      ctx.fillStyle = 'rgba(255,248,234,0.84)';
+      roundRect(ctx, x - 12, y - 12, 146, 62, 15);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(22,35,35,0.10)';
+      ctx.stroke();
+      ctx.font = '12px Cascadia Code, Consolas, monospace';
+      ctx.fillStyle = palette.ink;
+      ctx.fillText('PWE', x + 38, y + 2);
+      ctx.fillText('TB', x + 38, y + 28);
+      ctx.strokeStyle = palette.blue;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x + 28, y - 2); ctx.stroke();
+      ctx.strokeStyle = palette.red;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(x, y + 24); ctx.lineTo(x + 28, y + 24); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function drawAxes(ctx, plot, xMin, xMax, yMin, yMax) {
+      ctx.fillStyle = '#5f6f69';
+      ctx.font = '11px Cascadia Code, Consolas, monospace';
+      ctx.fillText(`x: ${format(xMin / Math.PI, 1)}π ... ${format(xMax / Math.PI, 1)}π`, plot.x, plot.y + plot.h + 24);
+      ctx.save();
+      ctx.translate(16, plot.y + plot.h);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(`y: ${format(yMin / Math.PI, 1)}π ... ${format(yMax / Math.PI, 1)}π`, 0, 0);
+      ctx.restore();
+    }
+
+    function renderEmpty() {
+      [elements.potentialCanvas, elements.bandsCanvas, elements.wannierACanvas, elements.wannierBCanvas].forEach(canvas => {
+        const { ctx, width, height } = fitCanvas(canvas);
+        drawMessage(ctx, width, height, 'Load a MATLAB-exported JSON file to start.');
+      });
+      elements.parameterList.innerHTML = '<div class="empty">No TB parameters loaded.</div>';
+    }
+
+    function drawMessage(ctx, width, height, message) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#fff8ea';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#6d7b76';
+      ctx.font = '700 15px Aptos Display, Trebuchet MS, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(message, width / 2, height / 2);
+      ctx.textAlign = 'start';
+    }
+
+    function fitCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function rectFromMargins(width, height, margin) {
+      return {
+        x: margin.left,
+        y: margin.top,
+        w: width - margin.left - margin.right,
+        h: height - margin.top - margin.bottom
+      };
+    }
+
+    function worldToCanvas(x, y, plot, xMin, xMax, yMin, yMax) {
+      return {
+        x: mapLinear(x, xMin, xMax, plot.x, plot.x + plot.w),
+        y: mapLinear(y, yMin, yMax, plot.y + plot.h, plot.y)
+      };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const shorten = 16;
+      const sx = x1 + shorten * Math.cos(angle);
+      const sy = y1 + shorten * Math.sin(angle);
+      const ex = x2 - shorten * Math.cos(angle);
+      const ey = y2 - shorten * Math.sin(angle);
+      const normal = angle + Math.PI / 2;
+      const curve = 14 * Math.sin((x1 + y1 + x2 + y2) * 0.021);
+      const cx = 0.5 * (sx + ex) + curve * Math.cos(normal);
+      const cy = 0.5 * (sy + ey) + curve * Math.sin(normal);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(1.2, width);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+
+      const headAngle = Math.atan2(ey - cy, ex - cx);
+      const size = 8 + Math.min(8, width);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - size * Math.cos(headAngle - 0.42), ey - size * Math.sin(headAngle - 0.42));
+      ctx.lineTo(ex - size * Math.cos(headAngle + 0.42), ey - size * Math.sin(headAngle + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLabel(ctx, text, x, y) {
+      ctx.save();
+      ctx.font = '800 11px Cascadia Code, Consolas, monospace';
+      const metrics = ctx.measureText(text);
+      const w = metrics.width + 12;
+      const h = 20;
+      roundRect(ctx, x - w / 2, y - h / 2, w, h, 10);
+      ctx.fillStyle = 'rgba(255,248,234,0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(22,35,35,0.13)';
+      ctx.stroke();
+      ctx.fillStyle = palette.ink;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x, y + 4);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function potentialColor(t) {
+      return ramp(t, [
+        [15, 45, 55],
+        [13, 92, 117],
+        [66, 184, 178],
+        [215, 151, 61],
+        [255, 248, 234]
+      ]);
+    }
+
+    function densityColor(t) {
+      return ramp(t, [
+        [255, 248, 234],
+        [210, 229, 208],
+        [66, 184, 178],
+        [13, 92, 117],
+        [22, 35, 35]
+      ]);
+    }
+
+    function ramp(t, stops) {
+      const v = clamp(t, 0, 1) * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(v));
+      const f = v - i;
+      return [0, 1, 2].map(c => Math.round(stops[i][c] * (1 - f) + stops[i + 1][c] * f));
+    }
+
+    function mapLinear(value, inMin, inMax, outMin, outMax) {
+      return outMin + (value - inMin) * (outMax - outMin) / Math.max(inMax - inMin, 1e-12);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function format(value, digits = 4) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return '--';
+      if (Math.abs(numeric) >= 1000 || (Math.abs(numeric) > 0 && Math.abs(numeric) < 1e-3)) {
+        return numeric.toExponential(2);
+      }
+      return numeric.toFixed(digits);
+    }
+
+    function signed(value, digits = 5) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return '--';
+      return `${numeric >= 0 ? '+' : ''}${format(numeric, digits)}`;
+    }
+
+    function labelText(text) {
+      return String(text || '').replace('\\Gamma', 'Γ');
+    }
+
+    function setStatus(message, isError) {
+      elements.statusText.textContent = message;
+      elements.statusText.style.color = isError ? palette.red : '#567b56';
+    }
+
+    function debounce(fn, wait) {
+      let timer = null;
+      return () => {
+        clearTimeout(timer);
+        timer = setTimeout(fn, wait);
+      };
+    }
+  </script>
+</body>
+</html>
